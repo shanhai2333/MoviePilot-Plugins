@@ -3,13 +3,13 @@
     "name": "路径关键字重命名",
     "description": "根据文件目标路径中的关键字，将对应的目录名附加到文件名末尾，或使用自定义名称。",
     "labels": "整理,重命名",
-    "version": "2.2.0",
+    "version": "3.0.0",
     "icon": "https://raw.githubusercontent.com/shanhai2333/MoviePilot-Plugins/main/icons/pathkeywordrename.png",
     "author": "shanhai2333",
     "level": 1,
     "system_version": ">=3.3.0,<4",
     "history": {
-      "v2.2.0": "适配 MoviePilot V3：事件、日志与插件基类改用 app.sdk 入口，功能不变。",
+      "v3.0.0": "适配 MoviePilot V3：事件、日志与插件基类改用 app.sdk 入口，功能不变。",
       "v2.1.2": "修复了路径处理的bug",
       "v2.1": "修复了关键字匹配和路径处理的bug",
       "v2.0": "支持为每个关键字设置不同的手动命名",
@@ -23,13 +23,13 @@
     "name": "QB速度调度",
     "description": "只控制 qBittorrent 上传限速：无下载时固定限速（防 PCDN 判定），有下载时解除限速让下载跑满；按可配置的采集间隔读取实测上传速度，连续 N 次超过阈值时压制上传限速（只压不自动恢复，下载完成后自动恢复无下载时的固定限速）。下载限速不受本插件影响。",
     "labels": "下载,限速",
-    "version": "2.0.0",
+    "version": "3.0.0",
     "icon": "Qbittorrent_A.png",
     "author": "shanhai2333",
     "level": 1,
     "system_version": ">=3.3.0,<4",
     "history": {
-      "v2.0.0": "适配 MoviePilot V3：V3 移除了 DownloaderHelper，改为读取宿主下载器配置后自行实例化 qB 客户端；限速逻辑与配置项不变。",
+      "v3.0.0": "适配 MoviePilot V3：V3 移除了 DownloaderHelper，改为读取宿主下载器配置后自行实例化 qB 客户端；限速逻辑与配置项不变。",
       "v1.1": "去掉下载限速配置项，插件只管理上传限速；采集间隔改为可配置（最小 1 秒）；新增「连续采集次数」配置，需连续 N 次超阈值才压制；详情页新增连续超阈值进度列。",
       "v1.0": "只管理上传限速，不触碰下载限速。无下载时固定上传限速（防 PCDN），有下载时解除上传限速让下载跑满；按可配置的采集间隔读取实测上传速度，连续 N 次超过阈值后自动压制到指定值，只压不自动恢复，下载完成后恢复无下载时的固定限速，下次下载重新从不限速开始；支持多下载器、限速变化通知。"
     }
@@ -38,13 +38,13 @@
     "name": "QB流量统计",
     "description": "定时推送 qBittorrent 上传/下载流量：当前累计、较上次新增、今日新增、本月累计、本次会话。填一个 cron 表达式即可，由 MoviePilot 自己的调度器执行；详情页附最近 7 天的每日流量与本次会话两张折线图。统计基于 qB 全时计数，跨重启保留；对计数回退、数据源切换、跨天跨月都做了兜底，任何情况下不会出现负数。",
     "labels": "下载,统计",
-    "version": "2.0.0",
+    "version": "3.0.0",
     "icon": "statistic.png",
     "author": "shanhai2333",
     "level": 1,
     "system_version": ">=3.3.0,<4",
     "history": {
-      "v2.0.0": "适配 MoviePilot V3：下载器改为读取宿主配置后自行实例化（V3 移除了 DownloaderHelper），统计口径、兜底逻辑与详情页不变。",
+      "v3.0.0": "适配 MoviePilot V3：下载器改为读取宿主配置后自行实例化（V3 移除了 DownloaderHelper），统计口径、兜底逻辑与详情页不变。",
       "v1.8": "配置页顺序调整：「立即运行一次」移到定时推送周期前面。",
       "v1.7": "配置页排布调整：下载器与「立即运行一次」各让出宽度，去掉会把这一列撑成三行的字段提示；折线图曲线名带上单位（tooltip 与图例里都能看到 GB/TB）。",
       "v1.6": "推送与详情页增加「本次会话」计数（qB 状态栏括号里那对数字），详情页多一张本次会话累计折线图；「立即运行」改回表单开关（保存即推一次并自动复位），去掉为此加的接口。",
@@ -60,13 +60,13 @@
     "name": "自定义媒体扩展名",
     "description": "把 cas 等自定义扩展名追加进 MoviePilot 的媒体文件扩展名白名单，让整理、识别、刮削能处理这些格式（如天翼云盘秒传文件 .cas）。MoviePilot 判断「哪些文件算媒体文件」只看扩展名白名单、不读文件内容，所以文本类占位文件进白名单后即可被正常整理；插件停用时会自动还原。注意：这只解决「能识别整理」，不解决「媒体服务器能播放」。",
     "labels": "整理,识别",
-    "version": "2.0.0",
+    "version": "3.0.0",
     "icon": "189drive_A.png",
     "author": "shanhai2333",
     "level": 1,
     "system_version": ">=3.3.0,<4",
     "history": {
-      "v2.0.0": "适配 MoviePilot V3：配置改从 app.sdk.config 读取，注入与还原逻辑不变。",
+      "v3.0.0": "适配 MoviePilot V3：配置改从 app.sdk.config 读取，注入与还原逻辑不变。",
       "v1.0": "首个版本：把自定义扩展名（默认 cas）追加进 MP 的媒体文件扩展名白名单，保存即生效，停用自动还原；支持多个扩展名、带不带点都行。"
     }
   },
@@ -74,13 +74,13 @@
     "name": "PushPlus消息推送(群发)",
     "description": "使用PushPlus发送消息通知，支持群发；媒体类通知会带上海报图片。",
     "labels": "通知,消息",
-    "version": "2.0.0",
+    "version": "3.0.0",
     "icon": "https://raw.githubusercontent.com/shanhai2333/MoviePilot-Plugins/main/icons/Pushplusplugin.png",
     "author": "cheng,shanhai2333",
     "level": 1,
     "system_version": ">=3.3.0,<4",
     "history": {
-      "v2.0.0": "适配 MoviePilot V3：消息类型改用 MessageType，事件、日志、HTTP 与插件基类改用 app.sdk 入口。",
+      "v3.0.0": "适配 MoviePilot V3：消息类型改用 MessageType，事件、日志、HTTP 与插件基类改用 app.sdk 入口。",
       "v1.2": "支持推送图片：媒体类通知带上海报图（content 内嵌 img，模板自动切到 html）",
       "v1.1": "增加群发功能"
     }

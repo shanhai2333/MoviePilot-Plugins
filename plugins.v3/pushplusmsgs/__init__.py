@@ -22,7 +22,7 @@ class PushPlusMsgs(_PluginBase):
     # 插件图标
     plugin_icon = "https://raw.githubusercontent.com/shanhai2333/MoviePilot-Plugins/main/icons/Pushplusplugin.png"
     # 插件版本
-    plugin_version = "2.0.0"
+    plugin_version = "3.0.0"
     # 插件作者
     plugin_author = "cheng,shanhai2333"
     # 作者主页

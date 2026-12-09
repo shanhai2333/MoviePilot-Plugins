@@ -20,7 +20,7 @@ class MediaExtPlus(_PluginBase):
     # 插件图标
     plugin_icon = "189drive_A.png"
     # 插件版本
-    plugin_version = "2.0.0"
+    plugin_version = "3.0.0"
     # 插件作者
     plugin_author = "shanhai2333"
     # 作者主页
