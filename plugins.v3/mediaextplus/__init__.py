@@ -20,7 +20,7 @@ class MediaExtPlus(_PluginBase):
     # 插件图标
     plugin_icon = "189drive_A.png"
     # 插件版本
-    plugin_version = "3.0.0"
+    plugin_version = "3.0.1"
     # 插件作者
     plugin_author = "shanhai2333"
     # 作者主页
@@ -46,22 +46,28 @@ class MediaExtPlus(_PluginBase):
 
         # 先撤掉上一次注入的，再按当前配置重新注入，避免改了配置后残留
         # （用 save_data 持久化，插件实例被重建后也还原得回来）
+        removed = False
         for ext in self.get_data("injected") or []:
             if ext in settings.RMT_MEDIAEXT:
                 settings.RMT_MEDIAEXT.remove(ext)
+                removed = True
 
         if not self._enabled:
             self.save_data("injected", [])
+            if removed:
+                self.__refresh_transfer_chain()
             logger.info(f"{self.LOG_TAG}未启用，不修改媒体文件扩展名")
             return
 
         exts = self.__parse_exts(self._exts)
         if not exts:
             self.save_data("injected", [])
+            if removed:
+                self.__refresh_transfer_chain()
             logger.warning(f"{self.LOG_TAG}未配置有效扩展名，不修改媒体文件扩展名")
             return
 
-        # settings 是模块级单例，整理链运行时读的就是这个对象，append 立即生效
+        # settings 是模块级单例，识别/刮削等实时读取的地方立刻生效
         added = []
         for ext in exts:
             if ext not in settings.RMT_MEDIAEXT:
@@ -73,6 +79,46 @@ class MediaExtPlus(_PluginBase):
             f"{self.LOG_TAG}媒体文件扩展名已生效，本次新增：{','.join(added) if added else '无'}，"
             f"当前共 {len(settings.RMT_MEDIAEXT)} 个"
         )
+
+        # 整理链在实例化时把扩展名快照进 _media_exts，只会在 RMT_MEDIAEXT 配置变更
+        # 事件里重读；插件直接改 settings 触发不了那个事件，必须自己叫它重读一次，
+        # 否则要重启 MoviePilot 才生效
+        self.__refresh_transfer_chain()
+
+    def __refresh_transfer_chain(self):
+        """
+        让已在运行的整理链重新读取媒体扩展名
+        """
+        chain = self.__get_transfer_chain()
+        if chain is None:
+            # 启动早期插件先于整理链加载，稍后创建时会直接读到新白名单
+            return
+        try:
+            refresh = getattr(chain, "_refresh_file_extensions", None)
+            if callable(refresh):
+                refresh()
+            else:
+                chain.on_config_changed()
+            logger.info(f"{self.LOG_TAG}已让整理链重新读取媒体扩展名")
+        except Exception as err:
+            logger.warning(f"{self.LOG_TAG}刷新整理链失败，可能需要重启 MoviePilot：{err}")
+
+    @staticmethod
+    def __get_transfer_chain():
+        """
+        取已存在的整理链实例（不新建），拿不到时返回 None
+        """
+        try:
+            from app.chain.transfer import TransferChain
+        except Exception:
+            return None
+        getter = getattr(TransferChain, "get_existing_instance", None)
+        if not callable(getter):
+            return None
+        try:
+            return getter()
+        except Exception:
+            return None
 
     def get_state(self) -> bool:
         return self._enabled
@@ -176,6 +222,22 @@ class MediaExtPlus(_PluginBase):
         """
         current = list(settings.RMT_MEDIAEXT)
         injected = self.get_data("injected") or []
+        chain = self.__get_transfer_chain()
+        if chain is None:
+            chain_text = "整理链尚未创建（启动阶段正常现象，创建时会直接读到上面的白名单）"
+            chain_type = "info"
+        else:
+            chain_exts = list(getattr(chain, "_media_exts", []) or [])
+            missing = [ext for ext in injected if ext not in chain_exts]
+            if missing:
+                chain_text = (
+                    f"整理链当前识别 {len(chain_exts)} 个扩展名，"
+                    f"但缺少：{'、'.join(missing)} —— 请重启 MoviePilot 后再试"
+                )
+                chain_type = "warning"
+            else:
+                chain_text = f"整理链当前识别 {len(chain_exts)} 个扩展名，已包含本插件注入的扩展名"
+                chain_type = "success"
         return [
             {
                 "component": "VRow",
@@ -190,6 +252,20 @@ class MediaExtPlus(_PluginBase):
                                     "type": "success" if injected else "info",
                                     "variant": "tonal",
                                     "text": f"本插件注入：{'、'.join(injected) if injected else '无'}",
+                                },
+                            }
+                        ],
+                    },
+                    {
+                        "component": "VCol",
+                        "props": {"cols": 12},
+                        "content": [
+                            {
+                                "component": "VAlert",
+                                "props": {
+                                    "type": chain_type,
+                                    "variant": "tonal",
+                                    "text": chain_text,
                                 },
                             }
                         ],
@@ -227,6 +303,7 @@ class MediaExtPlus(_PluginBase):
             if ext in settings.RMT_MEDIAEXT:
                 settings.RMT_MEDIAEXT.remove(ext)
         self.save_data("injected", [])
+        self.__refresh_transfer_chain()
         logger.info(f"{self.LOG_TAG}插件已停用，媒体文件扩展名已还原")
 
     @staticmethod
