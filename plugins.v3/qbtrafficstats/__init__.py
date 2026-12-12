@@ -28,7 +28,6 @@ from apscheduler.triggers.cron import CronTrigger
 
 from app.sdk.config import settings
 from app.sdk.events import Event, eventmanager
-from app.modules.qbittorrent.qbittorrent import Qbittorrent
 from app.sdk.logging import logger
 try:
     from app.sdk.plugin import _PluginBase
@@ -71,7 +70,7 @@ class QbTrafficStats(_PluginBase):
     # 插件图标
     plugin_icon = "Qbittorrent_A.png"
     # 插件版本
-    plugin_version = "3.0.0"
+    plugin_version = "3.0.1"
     # 插件作者
     plugin_author = "shanhai2333"
     # 作者主页
@@ -808,28 +807,25 @@ class QbTrafficStats(_PluginBase):
         """
         获取并校验可用的 qBittorrent 下载器实例
 
-        V3 移除了 DownloaderHelper，改为读取宿主的下载器配置后自行实例化；
-        配置项与 Qbittorrent 的构造参数同名（host/port/username/password）。
+        通过宿主的 DownloaderHelper 取实例，配置解析、类型校验和实例缓存都交给宿主。
         """
         if not self._downloaders:
             logger.warning(f"{self.LOG_TAG}尚未选择下载器")
             return {}
 
+        try:
+            helper = self.__downloader_helper()
+            services = helper.get_services(name_filters=list(self._downloaders)) or {}
+        except Exception as err:
+            logger.error(f"{self.LOG_TAG}读取下载器失败：{err}")
+            return {}
+
         result: Dict[str, "_ServiceInfo"] = {}
-        for conf in self.__downloader_confs():
-            name = conf.name
-            if not conf.enabled:
-                continue
-            if name not in self._downloaders:
-                continue
-            if conf.type != "qbittorrent":
+        for name, svc in services.items():
+            if getattr(svc, "type", None) != "qbittorrent":
                 logger.warning(f"{self.LOG_TAG}下载器 [{name}] 不是 qBittorrent，已跳过")
                 continue
-            try:
-                qb = Qbittorrent(**(conf.config or {}))
-            except Exception as err:
-                logger.warning(f"{self.LOG_TAG}下载器 [{name}] 实例化失败：{err}")
-                continue
+            qb = getattr(svc, "instance", None)
             if not qb:
                 logger.warning(f"{self.LOG_TAG}下载器 [{name}] 实例不存在，已跳过")
                 continue
@@ -840,9 +836,23 @@ class QbTrafficStats(_PluginBase):
             except Exception as err:
                 logger.warning(f"{self.LOG_TAG}下载器 [{name}] 连接状态检查失败：{err}")
                 continue
-            result[name] = _ServiceInfo(name=name, type=conf.type,
-                                        config=conf.config, instance=qb)
+            result[name] = _ServiceInfo(name=name, type=svc.type,
+                                        config=getattr(svc, "config", None), instance=qb)
         return result
+
+    @staticmethod
+    def __downloader_helper():
+        """
+        取宿主提供的下载器帮助类
+
+        V3 在 app.sdk.services，V2 在 app.helper.downloader。用它拿到的是宿主
+        已经建好并缓存的实例，不会每次调用都重新登录 qB（本插件最短 1 秒跑一次）。
+        """
+        try:
+            from app.sdk.services import DownloaderHelper
+        except Exception:
+            from app.helper.downloader import DownloaderHelper
+        return DownloaderHelper()
 
     def __downloader_confs(self) -> List[DownloaderConf]:
         """
